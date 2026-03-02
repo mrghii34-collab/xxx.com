@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Main Website</title>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<style>
+body{font-family:sans-serif;padding:20px;background:#f0f8ff;}
+h1#siteName{text-align:center;color:#fff;margin-bottom:10px;text-shadow:1px 1px 2px rgba(0,0,0,0.5);}
+p#siteDesc{text-align:center;margin-bottom:20px;color:#333;}
+.video{background:#fff;padding:10px;margin:10px 0;border-radius:5px;box-shadow:0 2px 5px rgba(0,0,0,0.1);}
+.video h3{color:#007bff;margin:5px 0;}
+.video p{color:#333;margin:5px 0;}
+</style>
+</head>
+<body>
+
+<input type="hidden" id="appID" value="v1">
+
+<h1 id="siteName">Loading...</h1>
+<p id="siteDesc"></p>
+<div id="videoContainer"></div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCtDWs_Ft0e2NcU-dtwaWPfy-gAXa0azQg",
+  authDomain: "tanzim-main-admin-app.firebaseapp.com",
+  databaseURL: "https://tanzim-main-admin-app-default-rtdb.firebaseio.com",
+  projectId: "tanzim-main-admin-app",
+  storageBucket: "tanzim-main-admin-app.appspot.com",
+  messagingSenderId: "12436676722",
+  appId: "1:12436676722:web:f066ffbc343f0117eea2eb",
+  measurementId: "G-QKK68SK6BN"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const appID = document.getElementById('appID').value;
+
+// Function to check brightness of a color (returns true if color is dark)
+function isDarkColor(hex){
+  hex = hex.replace('#','');
+  const r = parseInt(hex.substring(0,2),16);
+  const g = parseInt(hex.substring(2,4),16);
+  const b = parseInt(hex.substring(4,6),16);
+  // Perceived brightness formula
+  const brightness = (r*299 + g*587 + b*114)/1000;
+  return brightness < 128;
+}
+
+// Load Settings
+db.ref('apps/'+appID+'/settings').on('value', snapshot=>{
+  const s = snapshot.val();
+  if(s){
+    // Set siteName and siteDesc
+    document.getElementById('siteName').innerText = s.siteName || 'ওয়েবসাইটের নাম নেই';
+    document.getElementById('siteDesc').innerText = s.siteDesc || '';
+
+    // Set background color
+    document.body.style.backgroundColor = s.themeColor || '#f0f8ff';
+
+    // Adjust siteName color for readability
+    if(s.themeColor){
+      document.getElementById('siteName').style.color = isDarkColor(s.themeColor) ? '#fff' : '#000';
+    }
+
+    // Site closed
+    if(s.siteStatus){
+      document.body.innerHTML=`<h1 style="text-align:center;">${s.closeMsg}</h1>`;
+    }
+  }
+});
+
+// Load Videos
+db.ref('apps/'+appID+'/videos').on('value', snapshot=>{
+  const container = document.getElementById('videoContainer'); container.innerHTML='';
+  snapshot.forEach(child=>{
+    const vid = child.val();
+    const div = document.createElement('div');
+    div.className='video';
+    div.innerHTML=`<iframe width="100%" height="200" src="${vid.link}" frameborder="0" allowfullscreen></iframe>
+      <h3>${vid.title}</h3><p>${vid.desc}</p>`;
+    container.appendChild(div);
+  });
+});
+</script>
+</body>
+</html>
